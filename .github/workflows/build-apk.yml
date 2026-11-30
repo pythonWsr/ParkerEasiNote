@@ -95,6 +95,11 @@ jobs:
             || { echo "zipalign 校验失败（Android 11+ 可能无法安装）"; exit 1; }
           echo "OK: zipalign 4 字节对齐"
 
+          # 版本号必须来自 web/version.json
+          "$BT/aapt2" dump badging "$APK" | grep -q "versionName='${VERSION}'" \
+            || { echo "APK versionName 不是 $VERSION"; exit 1; }
+          echo "OK: versionName=$VERSION"
+
           # 签名方案：Android 11+ 对 targetSdk>=30 强制 v2，缺了会"部分设备装不上"
           "$BT/apksigner" verify --verbose "$APK" | grep -q "Verified using v2 scheme" \
             || { echo "缺少 v2 签名"; exit 1; }

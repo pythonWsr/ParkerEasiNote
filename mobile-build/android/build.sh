@@ -28,10 +28,15 @@ mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/assets"
 VERSION=$(python3 -c "import json;print(json.load(open('$REPO/web/version.json',encoding='utf-8'))['version'])")
 echo "[apk] versionName: $VERSION"
 
+# aapt2 的 --version-name 不会覆盖清单里已有的 android:versionName，这里生成一份改好版本号的清单
+MANIFEST="$OUT/AndroidManifest.xml"
+sed -E "s/android:versionName=\"[^\"]*\"/android:versionName=\"$VERSION\"/" \
+    "$HERE/AndroidManifest.xml" > "$MANIFEST"
+
 "$BT/aapt2" compile --dir "$HERE/res" -o "$OUT/resources.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" \
     -I "$JAR" \
-    --manifest "$HERE/AndroidManifest.xml" \
+    --manifest "$MANIFEST" \
     -R "$OUT/resources.zip" \
     --java "$OUT/gen" \
     --min-sdk-version 21 --target-sdk-version 34 \
