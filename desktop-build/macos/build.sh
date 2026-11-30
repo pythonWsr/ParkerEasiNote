@@ -27,6 +27,9 @@ strip -x "$APP/Contents/MacOS/EasiNote" 2>/dev/null || true
 
 # 2) 组装 .app
 cp "$HERE/Info.plist" "$APP/Contents/Info.plist"
+VERSION=$(python3 -c "import json;print(json.load(open('$REPO/web/version.json',encoding='utf-8'))['version'])")
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
+echo "[dmg] version: $VERSION"
 mkdir -p "$APP/Contents/Resources/www"
 cp -R "$REPO/web/." "$APP/Contents/Resources/www/"
 printf 'APPL????' > "$APP/Contents/PkgInfo"

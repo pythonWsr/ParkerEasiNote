@@ -30,6 +30,9 @@ xcrun --sdk iphoneos strip -x "$APP/EasiNote" || true
 
 # 2) 组装 .app
 cp "$HERE/Info.plist" "$APP/Info.plist"
+VERSION=$(python3 -c "import json;print(json.load(open('$REPO/web/version.json',encoding='utf-8'))['version'])")
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Info.plist"
+echo "[ipa] version: $VERSION"
 mkdir -p "$APP/www"
 cp -R "$REPO/web/." "$APP/www/"
 printf 'APPL????' > "$APP/PkgInfo"

@@ -25,13 +25,17 @@ rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/assets"
 
 # 1) 资源
+VERSION=$(python3 -c "import json;print(json.load(open('$REPO/web/version.json',encoding='utf-8'))['version'])")
+echo "[apk] versionName: $VERSION"
+
 "$BT/aapt2" compile --dir "$HERE/res" -o "$OUT/resources.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" \
     -I "$JAR" \
     --manifest "$HERE/AndroidManifest.xml" \
     -R "$OUT/resources.zip" \
     --java "$OUT/gen" \
-    --min-sdk-version 21 --target-sdk-version 34
+    --min-sdk-version 21 --target-sdk-version 34 \
+    --version-name "$VERSION"
 
 # 2) Java → class
 find "$HERE/src" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
