@@ -18,17 +18,11 @@
       "url": "https://github.com/pythonWsr/ParkerEasiNote/releases/download/v10.2.7/ParkerEasiNote-10.2.7.exe",
       "version": "10.2.7"
     },
-    "html": {
-      "sha256": "",
-      "size": 0,
-      "url": "https://github.com/pythonWsr/ParkerEasiNote/releases/download/v10.2.7/ParkerEasiNote-10.2.7.html",
-      "version": "10.2.7"
-    },
     "ipa": {
       "sha256": "",
       "size": 0,
-      "url": "",
-      "version": "10.1.7"
+      "url": "https://github.com/pythonWsr/ParkerEasiNote/releases/download/v10.2.7/ParkerEasiNote-10.2.7.ipa",
+      "version": "10.2.7"
     }
   },
   "is_latest": true,
