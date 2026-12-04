@@ -280,7 +280,8 @@ def build_proposer(rec: Dict[str, Any], names: Dict[str, str]) -> str:
     add("QQ", val(SURVEY_QQ))
     add("WeiXin", val(SURVEY_WEIXIN))
 
-    submitter = norm_line(as_person_name(rec.get(names[SURVEY_SUBMITTER])))
+    submitter = as_person_name(rec.get(names[SURVEY_SUBMITTER]))
+    submitter = re.sub(r"\s+", "", submitter)  # 飞书行去空格
     if submitter:
         add("飞书", submitter)
 

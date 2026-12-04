@@ -73,7 +73,7 @@ def test_proposer_order_dedupe_and_visitor():
         m.SURVEY_EMAIL: "a@b.c",
         m.SURVEY_PHONE: "13800000000",
         m.SURVEY_CALLBACK: "接受回访",
-        m.SURVEY_SUBMITTER: [{"name": "访客17240"}],
+        m.SURVEY_SUBMITTER: [{"name": "访客 17240"}],
     }
     assert m.build_proposer(rec, names()) == (
         "Github:alice  foo\nEmail:a@b.c\nPhone:13800000000[接受回访]\n飞书:访客17240"
