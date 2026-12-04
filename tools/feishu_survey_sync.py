@@ -40,6 +40,8 @@ DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 IDEMPOTENCY_PREFIX = os.environ.get("IDEMPOTENCY_PREFIX", "").strip()  # 空 = 关闭
 ATTACHMENTS_ENABLED = os.environ.get("ATTACHMENTS_ENABLED", "0") == "1"
 CURSOR_MISSING = os.environ.get("CURSOR_MISSING", "error")  # error | skip
+# 仅 dry-run 使用：临时把游标提前，用于验证映射（绝不写目标表）
+CURSOR_OVERRIDE = os.environ.get("CURSOR_OVERRIDE", "").strip()
 SKIP_EMPTY_DESCRIPTION = os.environ.get("SKIP_EMPTY_DESCRIPTION", "1") == "1"
 
 # ---- 字段 ID（问卷，读取用） --------------------------------------------
@@ -555,6 +557,16 @@ def run() -> int:
         return 0
 
     cursor = parse_cursor(cursor_row)
+    if DRY_RUN and CURSOR_OVERRIDE:
+        try:
+            override = json.loads(CURSOR_OVERRIDE)
+            cursor = {
+                "last_submit_time": int(override["last_submit_time"]),
+                "last_record_id": str(override["last_record_id"]),
+            }
+        except (ValueError, KeyError, TypeError) as exc:
+            raise SyncError("CURSOR_OVERRIDE 无效：%s" % exc)
+        log("dry-run 游标覆盖：%s" % dumps_cursor(cursor))
     log("当前游标：%s" % dumps_cursor(cursor))
 
     # 拉取问卷并排序

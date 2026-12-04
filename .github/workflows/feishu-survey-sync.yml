@@ -15,6 +15,10 @@ on:
         description: "只读演练（不写目标表、不推进游标）"
         type: boolean
         default: false
+      cursor_override:
+        description: "仅 dry-run：临时游标 JSON，如 {\"last_submit_time\":0,\"last_record_id\":\"\"}"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -49,6 +53,7 @@ jobs:
           FEISHU_TARGET_TABLE_ID: ${{ secrets.FEISHU_TARGET_TABLE_ID }}
           SHARE_TOKEN: ${{ secrets.SHARE_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          CURSOR_OVERRIDE: ${{ inputs.cursor_override }}
           # 未确认项：保持默认，不擅自启用
           IDEMPOTENCY_PREFIX: ""
           ATTACHMENTS_ENABLED: "0"
