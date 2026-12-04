@@ -525,8 +525,8 @@ def run() -> int:
     ] + list(SURVEY_VERSION.values())
     names = field_name_map(survey_fields, all_ids)
 
-    target_fields = fs.list_fields(target_app, target_table)
-    target_names = set(target_fields.values())
+    target_field_map = fs.list_fields(target_app, target_table)
+    target_names = set(target_field_map.values())
     required = [T_DESC, T_SEQ, T_TYPE, T_SOURCE, T_PROPOSER, T_TIME, T_PRIORITY, T_SYNC_TIME, T_CURSOR]
     if IDEMPOTENCY_PREFIX:
         required.append(T_IDEM)
