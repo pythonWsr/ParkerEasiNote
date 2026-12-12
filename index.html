@@ -3,26 +3,48 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0F261E">
+<meta name="theme-color" content="#171A15">
 <title>ParkerEasiNote10 · 快捷白板</title>
 <link rel="icon" href="assets/img/logo.png">
+<script>
+/* 板书外观：在样式加载前落定，避免黑板/白板切换时闪一下 */
+(function(){
+  try{
+    var t = localStorage.getItem('easinote_board_theme');
+    document.documentElement.setAttribute('data-board', t === 'paper' ? 'paper' : 'board');
+  }catch(e){
+    document.documentElement.setAttribute('data-board', 'board');
+  }
+})();
+</script>
 <!-- 全部依赖均已本地化，断网可运行 -->
 <link rel="stylesheet" href="vendor/fa/css/all.min.css">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/tools.css">
+<link rel="stylesheet" href="css/yohaku.css">
 </head>
 <body>
 <div id="app">
-    <div id="bg-layer" style="background-color:#0F261E;"></div>
+    <div id="bg-layer"></div>
     <canvas id="drawing-board"></canvas>
     <div id="eraser-cursor"></div>
 
+    <div id="masthead" aria-hidden="true">
+        <span class="mh-rule"></span>
+        <div class="mh-copy">
+            <div class="mh-eyebrow">Parker · Whiteboard</div>
+            <div class="mh-title"><span id="mh-board-name">黑板</span><span class="mh-div"></span><time class="mh-date" id="mh-date">2026.12.12</time></div>
+        </div>
+    </div>
+
     <div id="top-right">
         <span id="clock">--:--:--</span>
-        <span id="page-indicator">1/1</span>
+        <span id="page-indicator">01 / 01</span>
     </div>
+
+    <div id="folio" aria-hidden="true"><span id="folio-num">01</span></div>
 
     <div id="bottom-toolbar" class="glass">
         <div class="tool-indicator" id="tool-indicator"></div>
@@ -42,6 +64,19 @@
         <button class="left-fab glass" id="btn-shot" title="拍照并插入新页"><i class="fas fa-camera-retro"></i></button>
     </div>
     <div id="left-menu-panel">
+        <div class="menu-theme" id="menu-theme">
+            <div class="mt-eyebrow"><span>板书外观</span><b id="mt-state">黑板</b></div>
+            <div class="mt-seg" role="group" aria-label="板书外观">
+                <button class="mt-opt on" data-theme="board" aria-pressed="true">
+                    <span class="mt-swatch mt-board"></span>
+                    <b>黑板</b><i>粉笔</i>
+                </button>
+                <button class="mt-opt" data-theme="paper" aria-pressed="false">
+                    <span class="mt-swatch mt-paper"></span>
+                    <b>白板</b><i>墨迹</i>
+                </button>
+            </div>
+        </div>
         <button class="menu-item" data-m="about"><i class="fas fa-info-circle"></i>关于</button>
         <button class="menu-item" data-m="load"><i class="fas fa-folder-open"></i>加载文件</button>
         <button class="menu-item" data-m="export"><i class="fas fa-file-export"></i>导出图片</button>

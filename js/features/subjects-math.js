@@ -138,10 +138,10 @@
             if(!a || !b) return;
             var r = Math.hypot(a.x - b.x, a.y - b.y);
             c.beginPath(); c.arc(a.x, a.y, r, 0, Math.PI * 2);
-            c.strokeStyle = '#45D47D'; c.lineWidth = 2 / view.s; c.stroke();
-            c.fillStyle = 'rgba(69,212,125,.05)'; c.fill();
+            c.strokeStyle = '#5E9F7E'; c.lineWidth = 2 / view.s; c.stroke();
+            c.fillStyle = 'rgba(94,159,126,.06)'; c.fill();
             if(showMeasure){
-              c.fillStyle = '#1B8641'; c.font = (11 / view.s) + 'px "PingFang SC",sans-serif'; c.textAlign = 'left';
+              c.fillStyle = '#3E7D5E'; c.font = (11 / view.s) + 'px "PingFang SC",sans-serif'; c.textAlign = 'left';
               c.fillText('r = ' + (r / 20).toFixed(2) + ' 格', a.x + r + 6, a.y);
             }
           });
@@ -150,19 +150,19 @@
             var a = pts[sg[0]], b = pts[sg[1]];
             if(!a || !b) return;
             c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y);
-            c.strokeStyle = '#2C6BE0'; c.lineWidth = 2.4 / view.s; c.lineCap = 'round'; c.stroke();
+            c.strokeStyle = '#3D6896'; c.lineWidth = 2.4 / view.s; c.lineCap = 'round'; c.stroke();
             if(showMeasure){
               var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
               var len = Math.hypot(a.x - b.x, a.y - b.y) / 20;
               var ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-              c.fillStyle = '#2C6BE0'; c.font = (11 / view.s) + 'px "PingFang SC",sans-serif'; c.textAlign = 'center';
+              c.fillStyle = '#3D6896'; c.font = (11 / view.s) + 'px "PingFang SC",sans-serif'; c.textAlign = 'center';
               c.fillText(len.toFixed(2) + ' 格 / ' + ang.toFixed(0) + '°', mx, my - 10 / view.s);
             }
           });
           // 点
           pts.forEach(function(p, i){
             c.beginPath(); c.arc(p.x, p.y, 6 / view.s, 0, Math.PI * 2);
-            c.fillStyle = (i === pending) ? '#FF9500' : '#16241D';
+            c.fillStyle = (i === pending) ? '#A87A3D' : '#16241D';
             c.fill();
             c.strokeStyle = '#fff'; c.lineWidth = 2 / view.s; c.stroke();
             c.fillStyle = '#16241D'; c.font = '600 ' + (13 / view.s) + 'px "PingFang SC",sans-serif'; c.textAlign = 'left';
@@ -324,8 +324,8 @@
   /* ===================== 2. 函数工具 ===================== */
   S.func = function(){
     var fns = [
-      { expr:'sin(x)', color:'#2DC360' },
-      { expr:'x^2/4', color:'#2C6BE0' }
+      { expr:'sin(x)', color:'#C56473' },
+      { expr:'x^2/4', color:'#3D6896' }
     ];
     var view = { cx:0, cy:0, scale:40 };  // 40px / 单位
     var hover = null;
@@ -509,7 +509,7 @@
         renderList();
         api.side.querySelector('#fx-add').onclick = function(){
           if(fns.length >= 4){ EN10.toast('最多同时画 4 条曲线', 'fa-exclamation-triangle'); return; }
-          var colors = ['#2DC360', '#2C6BE0', '#FF9500', '#AF52DE'];
+          var colors = ['#C56473', '#3D6896', '#A87A3D', '#5E9F7E'];
           fns.push({ expr:'x', color:colors[fns.length % 4], f:compile('x'), err:'' });
           renderList(); draw();
         };

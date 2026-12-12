@@ -5,10 +5,10 @@
    · 画布底色与笔迹跟随主板
    ============================================================ */
 (function(){
-  var layer, win, wrap, canvas, ctx, pop;
+  var layer, win, wrap, canvas, ctx, pop, footEl;
   var built = false, open = false;
   var strokes = [], cur = null;
-  var pen = { color:'#ffffff', width:3 };
+  var pen = { color:'#F1EBDD', width:3 };
   var pos = { x:0, y:0 };
   var size = { w:640, h:450, key:'m' };
   var SIZES = {
@@ -16,7 +16,18 @@
     m: { w:640, h:450, label:'中', note:'640 × 450' },
     l: { w:900, h:640, label:'大', note:'900 × 640' }
   };
-  var COLORS = ['#ffffff', '#FF6B63', '#FFD166', '#45D47D', '#5AB8FF', '#C79BFF'];
+  /* 粉笔 + 墨 + 梅 / 縹 / 若竹 / 朽葉：两面板都能看清的低饱和色盘 */
+  var COLORS = ['#F1EBDD', '#23221E', '#C56473', '#3D6896', '#5E9F7E', '#A87A3D'];
+  var NEUTRALS = ['#ffffff', '#f1ebdd', '#23221e', '#1b1b1b', '#000000'];
+  function norm(c){
+    var v = String(c || '').toLowerCase();
+    if(v.length === 4 && v.charAt(0) === '#') v = '#' + v.charAt(1)+v.charAt(1)+v.charAt(2)+v.charAt(2)+v.charAt(3)+v.charAt(3);
+    return v;
+  }
+  function paintDots(){
+    if(!footEl) return;
+    footEl.querySelectorAll('.bib-dot').forEach(function(x){ x.classList.toggle('on', norm(x.dataset.c) === norm(pen.color)); });
+  }
 
   function z(){ return (EN10.S.zoom || 1); }
 
@@ -46,10 +57,11 @@
     layer.querySelector('#bib-resize').onclick = function(e){ e.stopPropagation(); togglePop(); };
     // 笔色
     var foot = layer.querySelector('#bib-foot');
+    footEl = foot;
     var fh = '';
     COLORS.forEach(function(c, i){
-      fh += '<span class="bib-dot' + (i === 0 ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + ';' +
-        (c === '#ffffff' ? 'box-shadow:0 0 0 1px rgba(0,0,0,.25) inset;' : '') + '"></span>';
+      fh += '<span class="bib-dot" data-c="' + c + '" style="background:' + c + ';' +
+        '"></span>';
     });
     fh += '<span class="bib-sep"></span>' +
       '<button class="bib-mini" id="bib-thin" title="细">细</button>' +
@@ -62,7 +74,7 @@
     foot.querySelectorAll('.bib-dot').forEach(function(d){
       d.onclick = function(){
         pen.color = d.dataset.c;
-        foot.querySelectorAll('.bib-dot').forEach(function(x){ x.classList.toggle('on', x === d); });
+        paintDots();
       };
     });
     foot.querySelector('#bib-thin').onclick = function(){ pen.width = 2; };
@@ -257,7 +269,9 @@
   }
 
   function openPanel(){
+    if(EN10.boardInk && NEUTRALS.indexOf(norm(pen.color)) >= 0) pen.color = EN10.boardInk();
     build();
+    paintDots();
     var vw = window.innerWidth / z(), vh = window.innerHeight / z();
     pos.x = Math.max(24, (vw - size.w) / 2 + 40);
     pos.y = Math.max(24, (vh - size.h) / 2 - 20);
@@ -283,6 +297,19 @@
     open: openPanel,
     close: close,
     insert: insertToBoard,
-    isOpen: function(){ return open; }
+    isOpen: function(){ return open; },
+    /* 主板切换黑板/白板时，板中板的底色和中性笔迹一起换 */
+    refresh: function(){
+      if(!built) return;
+      var ink = EN10.boardInk ? EN10.boardInk() : null;
+      if(ink){
+        strokes.forEach(function(s){
+          if(NEUTRALS.indexOf(norm(s.color)) >= 0) s.color = ink;
+        });
+        if(NEUTRALS.indexOf(norm(pen.color)) >= 0) pen.color = ink;
+      }
+      paintDots();
+      redraw();
+    }
   };
 })();

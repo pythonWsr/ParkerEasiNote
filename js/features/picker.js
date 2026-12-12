@@ -32,7 +32,7 @@
     layer.innerHTML =
       '<div class="picker-scrim"></div>' +
       '<div class="picker-card">' +
-        '<div class="picker-head"><i class="fas fa-users" style="color:#2DC360"></i>' +
+        '<div class="picker-head"><i class="fas fa-users" style="color:var(--ume)"></i>' +
           '<h3>随机点名</h3><span class="p-sub">RANDOM PICKER</span>' +
           '<button class="picker-x" id="pk-close"><i class="fas fa-times"></i></button>' +
         '</div>' +
@@ -140,7 +140,7 @@
     if(!tip) return;
     tip.textContent = msg || '';
     tip.style.display = msg ? 'flex' : 'none';
-    tip.style.color = warn ? '#FFB340' : '';
+    tip.style.color = warn ? '#D6B078' : '';
   }
 
   /* 探测 WebGL 是否真的可用（部分环境有 WebGL 上下文却无法计算） */
@@ -383,7 +383,7 @@
       var w = b.width * vr.s, h = b.height * vr.s;
       var on = (i === cam.picked);
       c.lineWidth = on ? 4 : 2;
-      c.strokeStyle = on ? '#2DC360' : 'rgba(255,255,255,.8)';
+      c.strokeStyle = on ? '#5E9F7E' : 'rgba(255,255,255,.8)';
       c.beginPath();
       var r = Math.min(14, w * 0.18);
       c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h);
@@ -523,7 +523,7 @@
     var html = '';
     picked.forEach(function(n){
       var isNew = latest && latest.indexOf(n) > -1;
-      html += '<span class="win"' + (isNew ? ' style="background:#2DC360;color:#fff"' : '') + '><i class="fas fa-check"></i>' + esc(n) + '</span>';
+      html += '<span class="win"' + (isNew ? ' style="background:var(--ume);color:#fff"' : '') + '><i class="fas fa-check"></i>' + esc(n) + '</span>';
     });
     wrap.innerHTML = html;
   }
@@ -541,7 +541,7 @@
   function flash(msg){
     var tag = layer.querySelector('.picker-tag');
     tag.textContent = msg;
-    tag.style.color = '#FFB340';
+    tag.style.color = '#D6B078';
     setTimeout(function(){ tag.style.color = ''; }, 1800);
   }
 

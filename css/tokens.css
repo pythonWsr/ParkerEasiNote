@@ -1,52 +1,75 @@
 /* ============================================================
-   青墨 · Design Tokens（对齐《快捷白板界面设计规范 v1.0》）
-   超椭圆圆角阶梯 / 品牌绿阶 / 材质分级 / 动效曲线
+   青墨 · Design Tokens
+   对齐 Yohaku（余白）：一个强调色、三档暖中性、留白优先
+   原有令牌名全部保留，只把色彩语言换成「纸 / 墨 / 梅」
    ============================================================ */
 :root{
-  /* ---- 品牌绿（十阶） ---- */
-  --brand-50:#EAFBF0;
-  --brand-100:#CFF6DE;
-  --brand-200:#A4EDC2;
-  --brand-300:#6FE09F;
-  --brand-400:#45D47D;
-  --brand-500:#2DC360;
-  --brand-600:#22A64F;
-  --brand-700:#1B8641;
-  --brand-800:#156B34;
-  --brand-900:#0F4E26;
+  /* ---- 唯一强调色：梅 ume ---- */
+  --ume:#C56473;
+  --ume-600:#AC4F5D;
+  --ume-700:#8F414D;
+  --ume-wash:rgba(197,100,115,.12);
+  --ume-line:rgba(197,100,115,.34);
+
+  /* ---- 品牌阶（保留旧名，映射到 ume 阶） ---- */
+  --brand-50:#FAEFF1;
+  --brand-100:#F4DDE0;
+  --brand-200:#E8C1C6;
+  --brand-300:#D9A1A9;
+  --brand-400:#CF818C;
+  --brand-500:#C56473;
+  --brand-600:#AC4F5D;
+  --brand-700:#8F414D;
+  --brand-800:#71333D;
+  --brand-900:#4F232A;
   --brand:var(--brand-500);
-  --brand-soft:rgba(45,195,96,.14);
-  --brand-line:rgba(45,195,96,.38);
+  --brand-soft:var(--ume-wash);
+  --brand-line:var(--ume-line);
 
-  /* ---- 板面与中性 ---- */
-  --board:#0F261E;
-  --board-deep:#0A1A14;
-  --ink-0:#FFFFFF;
-  --ink-1:rgba(255,255,255,.86);
-  --ink-2:rgba(255,255,255,.62);
-  --ink-3:rgba(255,255,255,.44);
-  --ink-4:rgba(255,255,255,.16);
-  --paper:#FFFFFF;
-  --paper-2:#F6F8FA;
-  --paper-3:#EEF2F6;
-  --text-1:#1C1C1E;
-  --text-2:#4A5560;
-  --text-3:#96A1AC;
+  /* ---- 暖中性（Yohaku n-1 … n-10） ---- */
+  --n-1:#F9F8F5;
+  --n-2:#F2F0EB;
+  --n-3:#E6E3DB;
+  --n-4:#D5D1C7;
+  --n-5:#B4B0A5;
+  --n-6:#8C887C;
+  --n-7:#6A665C;
+  --n-8:#4A473F;
+  --n-9:#2B2924;
+  --n-10:#161512;
 
-  /* ---- 功能色 ---- */
-  --danger:#FF3B30;
-  --warn:#FF9500;
-  --info:#0A84FF;
+  /* ---- 板面与纸面 ---- */
+  --board:#171A15;
+  --board-deep:#0F110D;
+  --paper:#F7F5EE;
+  --paper-2:#F0EEE7;
+  --paper-3:#E6E3DA;
+  --text-1:#23221E;
+  --text-2:#5C5A52;
+  --text-3:#8A867C;
 
-  /* ---- 超椭圆圆角阶梯 R0-R7 ---- */
-  --r-xs:8px;
-  --r-sm:12px;
-  --r-md:16px;
-  --r-lg:20px;
-  --r-xl:24px;
-  --r-2xl:28px;
-  --r-3xl:36px;
-  --r-4xl:48px;
+  /* ---- 板面上的墨色（兼容旧名） ---- */
+  --ink-0:#F4EFE4;
+  --ink-1:rgba(244,239,228,.88);
+  --ink-2:rgba(244,239,228,.62);
+  --ink-3:rgba(244,239,228,.42);
+  --ink-4:rgba(244,239,228,.14);
+
+  /* ---- 功能色：低饱和的日本传统色 ---- */
+  --danger:#A64953;   /* 蘇芳 */
+  --warn:#A87A3D;     /* 朽葉 */
+  --info:#3D6896;     /* 縹 */
+  --success:#5E9F7E;  /* 若竹 */
+
+  /* ---- 圆角阶梯：上限 16px，超过即装饰 ---- */
+  --r-xs:4px;
+  --r-sm:6px;
+  --r-md:8px;
+  --r-lg:10px;
+  --r-xl:12px;
+  --r-2xl:16px;
+  --r-3xl:16px;
+  --r-4xl:16px;
   --r-pill:999px;
 
   /* ---- 间距阶梯（4 的倍数） ---- */
@@ -54,28 +77,31 @@
   --s-5:20px; --s-6:24px; --s-8:32px; --s-10:40px;
 
   /* ---- 材质（M0-M5） ---- */
-  --glass-bg:rgba(255,255,255,.15);
-  --glass-bg-thick:rgba(30,42,55,.95);
-  --glass-line:rgba(255,255,255,.30);
-  --glass-line-2:rgba(255,255,255,.16);
-  --glass-blur:blur(14px) saturate(150%);
-  --scrim:rgba(4,10,18,.55);
+  --glass-bg:rgba(30,34,28,.55);
+  --glass-bg-thick:rgba(20,24,19,.94);
+  --glass-line:rgba(244,238,226,.15);
+  --glass-line-2:rgba(244,238,226,.09);
+  --glass-blur:blur(22px) saturate(1.15);
+  --scrim:rgba(10,12,9,.52);
 
-  /* ---- 高程 ---- */
-  --sh-1:0 2px 8px rgba(0,0,0,.18);
-  --sh-2:0 8px 24px rgba(0,0,0,.28);
-  --sh-3:0 16px 50px rgba(0,0,0,.35);
-  --sh-4:0 28px 80px rgba(0,0,0,.45);
+  /* ---- 高程：环描边 + 低语阴影，禁止硬投影 ---- */
+  --sh-1:0 1px 2px rgba(20,19,17,.05);
+  --sh-2:0 8px 30px rgba(20,19,17,.08);
+  --sh-3:0 18px 50px rgba(20,19,17,.12);
+  --sh-4:0 28px 80px rgba(12,10,8,.22);
 
   /* ---- 动效曲线 ---- */
   --e-out:cubic-bezier(.16,1,.3,1);
   --e-spring:cubic-bezier(.34,1.56,.64,1);
   --e-inout:cubic-bezier(.4,0,.2,1);
+  --e-quiet:cubic-bezier(.22,.61,.36,1);
   --t-fast:.16s; --t-base:.24s; --t-slow:.38s; --t-scene:.62s;
 
-  /* ---- 字体 ---- */
-  --font-ui:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
-  --font-num:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  /* ---- 字体：三个角色，强制中文回退 ---- */
+  --font-ui:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --font-serif:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong","SimSun","NSimSun",Georgia,"Times New Roman",serif;
+  --font-num:"Operator Mono","JetBrains Mono","SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --font-mono:var(--font-num);
 }
 
 /* 尊重系统「减少动态效果」 */

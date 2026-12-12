@@ -8,6 +8,10 @@ const S = {
     tool: 'pen',
     penColor: '#ffffff',
     penThickness: 4,
+    boardTheme: (function(){
+        try{ return localStorage.getItem('easinote_board_theme') === 'paper' ? 'paper' : 'board'; }
+        catch(e){ return 'board'; }
+    })(),
     eraserSize: 64,
     /* 手势橡皮：笔模式下用较大接触面积（手掌/拇指侧面）擦除，抬手自动回到笔 */
     gestureEraser: localStorage.getItem('easinote_gesture_eraser') !== '0',
@@ -50,7 +54,7 @@ const S = {
     prepTool: 'select',
     prepShape: 'rect',
     prepTextColor: '#1b1b1b',
-    prepFillColor: '#2DC360',
+    prepFillColor: '#C56473',
     prepFillOn: true,
     prepStrokeColor: '#1b1b1b',
     prepStrokeWidth: 2,
@@ -70,6 +74,28 @@ const S = {
 };
 
 const $ = id => document.getElementById(id);
+
+/* ===== 板书外观（黑板 / 白板） =====
+   一个强调色都没有的板面，只有纸、墨与粉笔。
+   切换时页面底色、默认笔色与中性笔迹一起过渡，旧板书不会突然看不见。 */
+const BOARD_THEMES = {
+    board: { key:'board', label:'黑板', caption:'粉笔', bg:'#171A15', ink:'#F1EBDD' },
+    paper: { key:'paper', label:'白板', caption:'墨迹', bg:'#F7F5EE', ink:'#23221E' }
+};
+const BOARD_SURFACE_COLORS = ['#0f261e','#0a1a14','#171a15','#151713','#f7f5ee','#f7f6f1','#f9f8f5','#ffffff'];
+const NEUTRAL_INKS = ['#ffffff','#fff','#f1ebdd','#f3eee3','#1b1b1b','#23221e','#24231f','#141312','#000000','#000'];
+function boardTheme(){ return BOARD_THEMES[S.boardTheme] || BOARD_THEMES.board; }
+function boardBg(){ return boardTheme().bg; }
+function boardInk(){ return boardTheme().ink; }
+function normColor(c){
+    var v = String(c || '').toLowerCase();
+    if(v.length === 4 && v.charAt(0) === '#') v = '#' + v.charAt(1)+v.charAt(1)+v.charAt(2)+v.charAt(2)+v.charAt(3)+v.charAt(3);
+    return v;
+}
+function isNeutralInk(c){ return NEUTRAL_INKS.indexOf(normColor(c)) >= 0; }
+function isBoardSurface(c){ return BOARD_SURFACE_COLORS.indexOf(normColor(c)) >= 0; }
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+
 const D = {
     app: $('app'), bg: $('bg-layer'), canvas: $('drawing-board'), cursor: $('eraser-cursor'),
     clock: $('clock'), pageInd: $('page-indicator'),
@@ -156,6 +182,58 @@ function toast(msg, icon){
     D.toast.appendChild(el);
     setTimeout(function(){ el.classList.add('out'); setTimeout(function(){el.remove();},300); }, 2200);
 }
+
+/* ===== 板书外观切换 ===== */
+function syncThemeUI(){
+    var t = boardTheme();
+    document.documentElement.setAttribute('data-board', t.key);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute('content', t.bg);
+    var mh = $('mh-board-name'); if(mh) mh.textContent = t.label;
+    var st = $('mt-state'); if(st) st.textContent = t.label;
+    document.querySelectorAll('.mt-opt').forEach(function(btn){
+        var on = btn.dataset.theme === t.key;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+}
+function normalizeBoardSurface(){
+    var bg = boardBg();
+    S.pages.forEach(function(p){
+        if(p && (!p.bg || isBoardSurface(p.bg))) p.bg = bg;
+    });
+}
+function applyBoardTheme(key, opts){
+    opts = opts || {};
+    key = key === 'paper' ? 'paper' : 'board';
+    if(key === S.boardTheme){ syncThemeUI(); return; }
+    var from = boardTheme();
+    S.boardTheme = key;
+    var to = boardTheme();
+    try{ localStorage.setItem('easinote_board_theme', key); }catch(e){}
+    /* 只替换“板面默认色”，用户插入的图片和课件底色不受影响 */
+    S.pages.forEach(function(p){
+        if(!p) return;
+        if(!p.bg || isBoardSurface(p.bg) || p.bg === from.bg) p.bg = to.bg;
+        (p.elements || []).forEach(function(el){
+            if(el && (el.type === 'pen' || el.type === 'shape') && isNeutralInk(el.color)) el.color = to.ink;
+        });
+    });
+    if(isNeutralInk(S.penColor)) S.penColor = to.ink;
+    syncThemeUI();
+    closeSubmenu();
+    if(S.touches && S.touches.size) abortTouches();
+    /* 旧撤销栈里存的是旧墨色，切换后直接重建，避免撤销把看不见的颜色带回来 */
+    clearHistStacks();
+    resetHistory();
+    invalidateInk();
+    if(S.mode === 'whiteboard' || S.mode === 'camera') updateBg();
+    else redraw();
+    updatePageThumbnails();
+    if(window.EN10Board && window.EN10Board.refresh) window.EN10Board.refresh();
+    if(!opts.silent) toast('已切换到' + to.label + ' · ' + to.caption, key === 'paper' ? 'fa-sun' : 'fa-chalkboard');
+}
+
 
 /* ===== 通用触摸滚动 =====
    某些 WebView（尤其页面根节点被 transform:scale 缩放后）原生 overflow 滚动会失效或半路卡死。
@@ -467,7 +545,7 @@ function redraw(reuseCache){
         ctx.beginPath();
         ctx.moveTo(S.selection.lassoPoints[0].x, S.selection.lassoPoints[0].y);
         for(var k=1;k<S.selection.lassoPoints.length;k++) ctx.lineTo(S.selection.lassoPoints[k].x, S.selection.lassoPoints[k].y);
-        ctx.strokeStyle = '#2DC360';
+        ctx.strokeStyle = '#C56473';
         ctx.lineWidth = 2;
         ctx.setLineDash([8,5]);
         ctx.stroke();
@@ -958,7 +1036,7 @@ function drawSelectionOverlay() {
         ctx.arc(hx, hy, hs, 0, Math.PI * 2);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
-        ctx.strokeStyle = '#2DC360';
+        ctx.strokeStyle = '#C56473';
         ctx.lineWidth = 2;
         ctx.stroke();
     });
@@ -1457,7 +1535,7 @@ function restoreSnap(h){
         updatePageThumbnails();
     } else {
         S.pageIdx = h.page || 0;
-        if(!S.pages[S.pageIdx]) S.pages[S.pageIdx] = { bg:'#0F261E', elements:[] };
+        if(!S.pages[S.pageIdx]) S.pages[S.pageIdx] = { bg:boardBg(), elements:[] };
         S.pages[S.pageIdx].elements = data;
         updateBg();
         redraw();
@@ -1577,8 +1655,11 @@ $('tool-pen').onclick = function(e){
 };
 
 function penSubmenuHTML(){
-    const colors = ['#000000','#ffffff','#2DC360','#ff0000','#ffff00','#0000ff','#800080','#ffa500'];
-    return '<div class="pen-colors">' + colors.map(function(c){return '<div class="swatch '+(c===S.penColor?'active':'')+'" data-c="'+c+'" style="background:'+c+';'+(c==='#ffffff'?'border:1px solid #999':'')+'"></div>';}).join('') + '</div>' +
+    /* 黑板给粉笔色，白板给墨色；其余是同一个低饱和色盘（梅 / 縹 / 若竹 / 朽葉 / 蘇芳） */
+    const colors = S.boardTheme === 'paper'
+        ? ['#23221E','#C56473','#3D6896','#5E9F7E','#A87A3D','#A64953','#6F6A60','#B9B3A6']
+        : ['#F1EBDD','#C56473','#7E9AB8','#8DB79B','#C8A165','#C17C84','#9C968A','#E3D9C4'];
+    return '<div class="pen-colors">' + colors.map(function(c){return '<div class="swatch '+(normColor(c)===normColor(S.penColor)?'active':'')+'" data-c="'+c+'" style="background:'+c+';'+(c==='#F1EBDD'||c==='#23221E'?'box-shadow:inset 0 0 0 1px rgba(128,128,128,.35);':'')+'"></div>';}).join('') + '</div>' +
         '<div class="pen-slider-wrap">' +
             '<label>笔触粗细: '+S.penThickness+'px</label>' +
             '<input type="range" class="pen-slider" id="pen-size" min="1" max="24" value="'+S.penThickness+'">' +
@@ -3641,10 +3722,19 @@ function renderDoc(){
 }
 
 function updatePageInd(){
-    if(S.mode==='ppt' && S.ppt) D.pageInd.textContent = (S.slideIdx+1)+'/'+S.ppt.slides.length;
-    else if(S.mode==='prep' && S.prep) D.pageInd.textContent = (S.prepIdx+1)+'/'+S.prep.pages.length;
-    else if(S.mode==='doc' && S.doc) D.pageInd.textContent = (S.docIdx+1)+'/'+S.doc.pages.length;
-    else D.pageInd.textContent = (S.pageIdx+1)+'/'+S.pages.length;
+    var a = 1, b = 1;
+    if(S.mode==='ppt' && S.ppt){ a = S.slideIdx+1; b = S.ppt.slides.length; }
+    else if(S.mode==='prep' && S.prep){ a = S.prepIdx+1; b = S.prep.pages.length; }
+    else if(S.mode==='doc' && S.doc){ a = S.docIdx+1; b = S.doc.pages.length; }
+    else { a = S.pageIdx+1; b = S.pages.length; }
+    D.pageInd.textContent = pad2(a) + ' / ' + pad2(b);
+    var folio = $('folio-num');
+    if(folio){
+        folio.textContent = pad2(a);
+        folio.classList.remove('turn');
+        void folio.offsetWidth;
+        folio.classList.add('turn');
+    }
 
     /* 切页后重建撤销基线，避免撤销时莫名跳回上一页 */
     switchHistStack();
@@ -3664,7 +3754,7 @@ $('btn-add-page').onclick = function(){
         toast('已新增一页','fa-plus');
         return;
     }
-    S.pages.push({ bg:'#0F261E', elements:[] });
+    S.pages.push({ bg:boardBg(), elements:[] });
     S.pageIdx = S.pages.length-1;
     updateBg(); redraw(); updatePageInd(); updatePageThumbnails();
 };
@@ -3899,7 +3989,7 @@ function paintThumb(item, set, token){
     var bgColor = set.kind === 'ppt' ? ((pg.bg && pg.bg.color) || '#ffffff')
                 : set.kind === 'prep' ? (pg.bg || '#ffffff')
                 : set.kind === 'doc' ? '#ffffff'
-                : (pg.bg || '#0F261E');
+                : (pg.bg || boardBg());
     tc.fillStyle = bgColor;
     tc.fillRect(0, 0, cw, ch);
 
@@ -4093,6 +4183,8 @@ function tick(){
     var m = String(d.getMinutes()).padStart(2,'0');
     var s = String(d.getSeconds()).padStart(2,'0');
     D.clock.textContent = h+':'+m+':'+s;
+    var mhDate = $('mh-date');
+    if(mhDate) mhDate.textContent = d.getFullYear()+'.'+pad2(d.getMonth()+1)+'.'+pad2(d.getDate());
     if(D.bigTime.classList.contains('open')){
         D.bigVal.textContent = h+':'+m+':'+s;
         D.bigDate.textContent = d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 星期'+'日一二三四五六'[d.getDay()];
@@ -4114,8 +4206,15 @@ function syncMenu(){
 $('btn-menu').onclick = function(e){
     e.stopPropagation();
     syncMenu();
+    syncThemeUI();
     D.leftMenu.classList.toggle('open');
 };
+D.leftMenu.querySelectorAll('.mt-opt').forEach(function(btn){
+    btn.onclick = function(e){
+        e.stopPropagation();
+        applyBoardTheme(btn.dataset.theme);
+    };
+});
 D.leftMenu.querySelectorAll('.menu-item').forEach(function(item){
     item.onclick = function(e){
         e.stopPropagation();
@@ -4171,7 +4270,7 @@ function saveBoard(){
         localStorage.setItem(key, JSON.stringify(data));
         openModal({
             title:'保存成功',
-            content:'<div style="text-align:center;padding:12px 0;font-size:52px;color:#2DC360;"><i class="fas fa-check"></i></div>',
+            content:'<div style="text-align:center;padding:12px 0;font-size:52px;color:var(--ume);"><i class="fas fa-check"></i></div>',
             actions:[{ id:'close', label:'确定', type:'confirm' }]
         });
     }catch(e){
@@ -4194,7 +4293,7 @@ function showLoadList(){
             try{ d = JSON.parse(localStorage.getItem(k)); }catch(e){}
             var t = d.time || k.replace('easinote_save_','');
             html += '<div class="save-item" data-k="'+k+'">' +
-                '<span class="name"><i class="fas fa-file-signature" style="color:#2DC360;"></i>'+t+'</span>' +
+                '<span class="name"><i class="fas fa-file-signature" style="color:var(--ume);"></i>'+t+'</span>' +
                 '<span class="date">'+(d.pages?d.pages.length:0)+'页</span>' +
                 '<button class="del" data-del="'+k+'"><i class="fas fa-trash"></i></button>' +
             '</div>';
@@ -4214,14 +4313,18 @@ function showLoadList(){
                 var d = JSON.parse(localStorage.getItem(k));
                 if(d && d.pages){
                     S.pages = d.pages.map(function(p){
+                        var customBg = !!(p.bg && !isBoardSurface(p.bg));
+                        var ink = boardInk();
                         return {
-                            bg:p.bg || '#0F261E',
+                            bg: customBg ? p.bg : boardBg(),
                             elements:(p.elements||[]).map(function(e){
-                                if(e.type==='image' && e.src){
-                                    var img = new Image(); img.src = e.src;
-                                    return Object.assign({}, e, { img: img });
+                                var el = e;
+                                if(!customBg && e && e.color && isNeutralInk(e.color)) el = Object.assign({}, e, { color: ink });
+                                if(el && el.type==='image' && el.src){
+                                    var img = new Image(); img.src = el.src;
+                                    return Object.assign({}, el, { img: img });
                                 }
-                                return e;
+                                return el;
                             })
                         };
                     });
@@ -4382,7 +4485,7 @@ function exitPPT(){
     S.ppt = null;
     S.doc = null;
     document.body.classList.remove('ppt-mode','doc-mode');
-    if(!S.pages.length) S.pages = [{ bg:'#0F261E', elements:[] }];
+    if(!S.pages.length) S.pages = [{ bg:boardBg(), elements:[] }];
     if(S.pageIdx >= S.pages.length) S.pageIdx = 0;
     $('menu-exit-ppt').classList.add('hidden');
     updatePptUi(false);
@@ -4741,7 +4844,7 @@ var PREP_SHAPES = [
     { k:'cross', name:'十字', icon:'fa-plus' },
     { k:'line', name:'直线', icon:'fa-minus' }
 ];
-var PREP_COLORS = ['#1b1b1b','#ffffff','#2DC360','#007aff','#ff3b30','#ff9500','#ffcc00','#af52de','#8e8e93','#00c7be'];
+var PREP_COLORS = ['#1b1b1b','#ffffff','#C56473','#3D6896','#5E9F7E','#A87A3D','#A64953','#6F6A60','#B9B3A6','#8F414D'];
 
 function prepPage(){ return (S.prep && S.prep.pages[S.prepIdx]) || null; }
 function prepElById(id){
@@ -5180,7 +5283,7 @@ function inkColorForBg(bg){
 function autoInkColor(){
     var pg = prepPage();
     if(!pg) return;
-    if(S.penColor === '#ffffff' || S.penColor === '#1b1b1b'){
+    if(isNeutralInk(S.penColor)){
         S.penColor = inkColorForBg(pg.bg);
     }
 }
@@ -5199,6 +5302,7 @@ function setPrepAnnotate(on){
         if(pp) pp.classList.remove('open');
     } else {
         S.tool = 'pen';
+        if(isNeutralInk(S.penColor)) S.penColor = boardInk();
         resetHistory();
         toast('已进入编辑模式，可以修改课件内容','fa-edit');
     }
@@ -5308,7 +5412,7 @@ function openPrepShapeMenu(btn, applyToSel){
     var applying = !!(applyToSel && S.prepSel && S.prepSel.type === 'shape');
     var html = '<div class="prep-panel-title">' + (applying ? '更换选中图形的形状' : '选择图形（选中后在页面上拖动绘制）') + '</div><div class="shape-grid">' +
         PREP_SHAPES.map(function(s){
-            return '<div class="shape-item" data-k="'+s.k+'" style="'+(s.k===S.prepShape?'outline:2px solid #2DC360;':'')+'"><i class="fas '+s.icon+'"></i>'+s.name+'</div>';
+            return '<div class="shape-item" data-k="'+s.k+'" style="'+(s.k===S.prepShape?'outline:2px solid #C56473;':'')+'"><i class="fas '+s.icon+'"></i>'+s.name+'</div>';
         }).join('') + '</div>' +
         prepFillPanelHtml() + prepStrokePanelHtml();
     openSubmenu(btn, html);
@@ -5317,7 +5421,7 @@ function openPrepShapeMenu(btn, applyToSel){
             e.stopPropagation();
             S.prepShape = it.dataset.k;
             D.submenu.querySelectorAll('[data-k]').forEach(function(o){ o.style.outline='none'; });
-            it.style.outline = '2px solid #2DC360';
+            it.style.outline = '2px solid #C56473';
             if(applying){
                 applyPrepStyleToSelection();
                 closeSubmenu();
@@ -6155,7 +6259,7 @@ function parseDocxBlocks(xml, mediaByPath, relMap){
         })(p);
 
         if(!inner.trim() && !hasImg) return { html:'', text:'' };
-        if(bullet) inner = '<span style="color:#2DC360;margin-right:6px">●</span>' + inner;
+        if(bullet) inner = '<span style="color:var(--ume);margin-right:6px">●</span>' + inner;
         var style = styleParts.length ? ' style="'+styleParts.join(';')+'"' : '';
         if(bullet) style = ' style="' + styleParts.concat(['padding-left:18px','text-indent:-14px']).join(';') + '"';
         return { html: '<'+tag+style+'>' + inner + '</'+tag+'>', text: p.textContent || '', tag: tag, hasImg: hasImg };
@@ -6831,7 +6935,7 @@ window.EN10 = {
             renderPrep();
             return S.prepIdx;
         }
-        S.pages.push({ bg: bg || '#0F261E', elements: [] });
+        S.pages.push({ bg: bg || boardBg(), elements: [] });
         S.pageIdx = S.pages.length - 1;
         S.selection.object = null;
         updateBg(); redraw(); updatePageInd(); updatePageThumbnails();
@@ -6847,6 +6951,9 @@ window.EN10 = {
        避免第一根手指已经起的那个小点在拍照时被一起收进画面 */
     cancelInk: abortTouches,
     currentBg: function(){ return getBg(); },
+    boardTheme: function(){ return S.boardTheme; },
+    boardInk: boardInk,
+    applyBoardTheme: applyBoardTheme,
     openImage: function(){ D.fileImage.value=''; D.fileImage.click(); },
     openWeb: function(){ openWebExtModal(); },
     openEmbed: function(url, title){ openEmbedModal(url, title); },
@@ -6877,6 +6984,9 @@ window.EN10 = {
 function init(){
     applyZoom();
     resizeCanvas();
+    normalizeBoardSurface();
+    S.penColor = boardInk();
+    syncThemeUI();
     updateBg();
     updatePageInd();
     resetHistory();

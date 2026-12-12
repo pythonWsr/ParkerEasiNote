@@ -34,7 +34,7 @@
         var x = 20 + i * (cw + gap), y = 15;
         var m = meta(c2);
         c.textAlign = 'center'; c.textBaseline = 'top';
-        c.fillStyle = '#1B8641'; c.font = '600 22px "PingFang SC","Microsoft YaHei",sans-serif';
+        c.fillStyle = '#8F414D'; c.font = '600 22px "PingFang SC","Microsoft YaHei",sans-serif';
         c.fillText(m.py || '', x + cw / 2, y);
         var gy = y + 36, gh = chh - 60;
         c.strokeStyle = '#D8E0E7'; c.lineWidth = 2;
@@ -178,7 +178,7 @@
             { text:'声母：' + SHENGMU.join('  '), size:20, color:'#2C3A33', line:44, wrap:true },
             { text:'韵母：' + YUNMU.join('  '), size:20, color:'#2C3A33', line:44, wrap:true },
             { text:'整体认读：' + ZHENGTI.join('  '), size:20, color:'#2C3A33', line:44, wrap:true },
-            { text: pick.s || pick.y ? ('拼读：' + (pick.s + pick.y) + ' = ' + outText()) : '拼读：点击声母 + 韵母合成音节', size:20, color:'#1B8641', line:44, wrap:true }
+            { text: pick.s || pick.y ? ('拼读：' + (pick.s + pick.y) + ' = ' + outText()) : '拼读：点击声母 + 韵母合成音节', size:20, color:'#8F414D', line:44, wrap:true }
           ]
         });
       }},
@@ -395,7 +395,7 @@
         var input = api.pane.querySelector('#rl-text');
         var range = api.pane.querySelector('#rl-size');
         var colors = api.pane.querySelector('#rl-colors');
-        var COLORS = ['#1F6FEB', '#16241D', '#D9362B', '#1B8641'];
+        var COLORS = ['#3D6896', '#23221E', '#A64953', '#5E9F7E'];
         colors.innerHTML = COLORS.map(function(c, i){
           return '<span class="bib-dot' + (i === 0 ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '"></span>';
         }).join('');
