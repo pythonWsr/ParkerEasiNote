@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>桌面批注</title>
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+  <canvas id="ink"></canvas>
+  <div id="eraser-ring" class="hidden"></div>
+
+  <div id="hint" class="hidden">
+    <span class="hint-dot"></span>桌面批注已开启 · 按 Esc 返回白板
+  </div>
+
+  <!-- 悬浮 dock -->
+  <div id="dock" class="ui dock" role="toolbar" aria-label="桌面批注工具">
+    <div class="grip" id="grip" title="拖动调整位置">
+      <svg viewBox="0 0 24 24" width="16" height="16"><g fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></svg>
+    </div>
+    <div class="sep"></div>
+
+    <button class="d-btn" data-tool="mouse" title="鼠标（可操作其它程序）">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5.2 3.4 19 11.1c.9.5.7 1.9-.3 2.1l-5.3 1.2-2.4 5c-.4.9-1.8.8-2.1-.2L4.1 5.1c-.3-1 .5-2.1 1.1-1.7Z" fill="currentColor"/></svg>
+      <span>鼠标</span>
+    </button>
+    <button class="d-btn" data-tool="pen" title="笔">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M3.6 17.9l.9-3.6c.1-.3.2-.6.4-.8l8.6-8.6a2.4 2.4 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-8.6 8.6c-.2.2-.5.3-.8.4l-3.6.9c-.9.2-1.7-.6-1.5-1.5Z" fill="currentColor"/><path d="M12.6 6.2l5.2 5.2" stroke="#1b2632" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>笔</span>
+    </button>
+    <button class="d-btn" data-tool="eraser" title="橡皮">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M8.9 19.5 3.6 14.2a2 2 0 0 1 0-2.8l7.7-7.7a2 2 0 0 1 2.8 0l4.6 4.6a2 2 0 0 1 0 2.8l-6.6 6.6H8.9Z" fill="currentColor"/><path d="M7.4 19.6h12.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M8.4 6.6l8.2 8.2" stroke="#1b2632" stroke-width="1.5" stroke-linecap="round" opacity=".55"/></svg>
+      <span>橡皮</span>
+    </button>
+
+    <div class="sep"></div>
+
+    <button class="d-btn back" id="btn-back" title="返回白板（Esc）">
+      <svg viewBox="0 0 24 24" width="21" height="21"><rect x="3.1" y="3.1" width="17.8" height="17.8" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14.4 12H9.6m0 0 2.3-2.3M9.6 12l2.3 2.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>返回白板</span>
+    </button>
+  </div>
+
+  <!-- 笔 二级菜单 -->
+  <div id="panel-pen" class="ui panel hidden" aria-label="笔设置">
+    <div class="p-title">笔迹颜色</div>
+    <div class="swatches" id="pen-colors"></div>
+    <div class="p-title">粗细 <b id="pen-w-val">6 px</b></div>
+    <div class="chips" id="pen-sizes">
+      <button class="chip" data-w="3">细</button>
+      <button class="chip" data-w="6">中</button>
+      <button class="chip" data-w="12">粗</button>
+      <button class="chip" data-w="20">特粗</button>
+    </div>
+    <input type="range" class="slider" id="pen-width" min="1" max="40" step="1" value="6">
+    <div class="p-foot">
+      <button class="mini" id="pen-undo"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M9 7H15a5 5 0 0 1 0 10H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.5 4 8.4 7l3.1 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>撤销上一笔</button>
+    </div>
+  </div>
+
+  <!-- 橡皮 二级菜单 -->
+  <div id="panel-eraser" class="ui panel hidden" aria-label="橡皮设置">
+    <div class="p-title">橡皮大小 <b id="er-size-val">48 px</b></div>
+    <div class="eraser-sizes" id="er-sizes">
+      <button class="es" data-s="24"><i style="width:10px;height:10px"></i>小</button>
+      <button class="es" data-s="48"><i style="width:18px;height:18px"></i>中</button>
+      <button class="es" data-s="96"><i style="width:26px;height:26px"></i>大</button>
+      <button class="es" data-s="180"><i style="width:34px;height:34px"></i>特大</button>
+    </div>
+    <input type="range" class="slider" id="er-size" min="8" max="240" step="2" value="48">
+    <div class="p-foot">
+      <button class="mini" id="er-undo"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M9 7H15a5 5 0 0 1 0 10H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.5 4 8.4 7l3.1 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>撤销</button>
+      <button class="mini danger" id="er-clear"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 7h14M9.5 7V5.2c0-.7.5-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2V7M7.2 7l.8 11.2c.1.9.8 1.5 1.7 1.5h4.6c.9 0 1.6-.6 1.7-1.5L16.8 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>清除全部</button>
+    </div>
+  </div>
+
+  <script src="overlay.js"></script>
+</body>
+</html>

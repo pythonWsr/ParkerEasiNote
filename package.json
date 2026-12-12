@@ -1,0 +1,94 @@
+{
+  "name": "parkereasinote10",
+  "productName": "快捷白板",
+  "version": "10.8.1",
+  "description": "快捷白板 ParkerEasiNote10 桌面版",
+  "main": "main.js",
+  "author": "ParkerStudio",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "pack:dir": "electron-builder --win --dir --x64",
+    "build:win": "bash tools/build-win.sh",
+    "build:linux": "electron-builder --linux dir",
+    "icon": "node tools/patch-icon.js \"dist/win-unpacked/快捷白板.exe\" assets/icon.ico"
+  },
+  "keywords": [
+    "whiteboard",
+    "electron",
+    "education",
+    "classroom",
+    "annotation",
+    "canvas"
+  ],
+  "homepage": "https://github.com/ParkerStudio/ParkerEasiNote10",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ParkerStudio/ParkerEasiNote10.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ParkerStudio/ParkerEasiNote10/issues"
+  },
+  "devDependencies": {
+    "electron": "33.0.0",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.parkerstudio.easinote10",
+    "productName": "快捷白板",
+    "copyright": "© ParkerStudio",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "preload-overlay.js",
+      "splash.html",
+      "overlay.html",
+      "overlay.css",
+      "overlay.js",
+      "assets/**/*",
+      "src/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "compression": "maximum",
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "快捷白板-10.8.1-便携版.exe",
+      "requestExecutionLevel": "user"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "快捷白板",
+      "artifactName": "快捷白板-10.8.1-安装版.exe"
+    }
+  },
+  "dependencies": {
+    "resedit": "^2.0.3"
+  }
+}
