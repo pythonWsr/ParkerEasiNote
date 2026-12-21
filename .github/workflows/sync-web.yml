@@ -1,9 +1,13 @@
-# sync-web：把根目录的 10.1.7 源码单向同步到 web/src/（GitHub Pages 发布副本）
+# sync-web：把根目录源码单向同步到 web/src/，再由原版 deploy 作业发布 web/ 到 GitHub Pages。
+# 自定义域名由 web/CNAME 提供（blackboard.615mc.cn）。
 #
 # 防循环三重保险：
 #   1. paths 不含 web/**（本 workflow 自己的 push 不会再次触发）
 #   2. commit message 带 [skip ci]
 #   3. if: 跳过 bot 账号触发的 push
+#
+# 同步提交使用仓库自带 GITHUB_TOKEN（不再依赖 PR_BOT 应用密钥）；
+# 部署作业保持原版结构：web/ → upload-pages-artifact → deploy-pages。
 name: sync-web
 
 on:
@@ -19,11 +23,13 @@ on:
       - 'assets/**'
       - 'data/**'
       - 'web/index.html'                  # 壳变更需重新部署
+      - 'web/CNAME'                       # 自定义域名变更需重新部署
+      - 'web/.nojekyll'                   # Pages 直出，不经 Jekyll
       - '.github/workflows/sync-web.yml'  # workflow 自身变更触发一次验证
   workflow_dispatch:                    # 手动触发（重试/验证）
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: sync-web
@@ -32,23 +38,13 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    # 防循环：App 自己触发的 push 不再执行
+    # 防循环：bot 账号触发的 push 不再执行
     if: ${{ !contains(github.actor, '[bot]') }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 2
-
-      - uses: actions/create-github-app-token@v1
-        id: app
-        with:
-          app-id: ${{ secrets.PR_BOT_APP_ID }}
-          private-key: ${{ secrets.PR_BOT_PRIVATE_KEY }}
-
-      - name: 清掉 checkout 的 extraheader
-        run: |
-          git config --unset-all http.https://github.com/.extraheader || true
 
       - name: 同步根目录到 web/src
         run: |
@@ -75,15 +71,15 @@ jobs:
 
       - name: 提交并推送
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           if [ -z "$(git status --porcelain)" ]; then
             echo "无改动"
             exit 0
           fi
-          git config user.name "pr-bot[bot]"
-          git config user.email "pr-bot@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add web/src/
           git commit -m "chore(sync-web): 同步根目录到 web/src [skip ci]"
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}"

@@ -7,15 +7,15 @@
 <p align="center"><b>让板书成为画面里唯一的主角</b></p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-10.3.5-2DC360">
+  <img alt="version" src="https://img.shields.io/badge/version-10.4.0-2DC360">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-2C6BE0">
   <img alt="build" src="https://img.shields.io/badge/build-none-brightgreen">
   <img alt="offline" src="https://img.shields.io/badge/offline-ready-FF9500">
 </p>
 
-一个写给教室的网页白板：**纯 HTML / CSS / JavaScript，没有构建步骤、没有后端、没有 CDN 依赖**。拷到 U 盘、解压到任意目录，双击 `index.html` 就能上课。
+一个写给教室的网页白板：**纯 HTML / CSS / JavaScript，没有构建步骤、没有 CDN 依赖、默认没有后端**。拷到 U 盘、解压到任意目录，双击 `index.html` 就能上课。
 
-笔迹带压感、手掌可当橡皮、打开 PPT / Word / PDF 就能直接开讲（PPT 与 PDF 可圈画，Word 自动分页阅读，PPT 里的音频视频可以直接点开），还带 23 个课堂与学科工具（含可录音导出的钢琴），以及一套可离线导出的课件格式。断网、没账号、没装软件，都不影响它开场。
+笔迹带压感、手掌可当橡皮、打开 PPT / Word / PDF 就能直接开讲（PPT 与 PDF 可圈画，Word 自动分页阅读，PPT 里的音频视频可以直接点开），还带 23 个课堂与学科工具（含可录音导出的钢琴），以及一套可离线导出的课件格式。断网、没账号、没装软件，都不影响它开场；需要云资源时，可选登录 AgoraIn 平台，直接使用平台资源库与平台 AI 额度。
 
 > 面向的是「一台讲台电脑 + 一块触屏 / 数位板」的真实课堂，而不是通用绘图软件。
 
@@ -48,11 +48,12 @@ ParkerEasiNote10（原名「快捷白板10」）是一个**离线优先的课堂
 - **讲**：打开现成的 PPT / Word / PDF，PPT 与 PDF 可直接圈画，Word 分页阅读；
 - **备**：自己排课件页、加图形文字图片、打包成 `.pnbx`，下次直接放映；
 - **补**：计时、板中板、随机点名、视频展台，以及汉字 / 拼音 / 古诗 / 几何 / 函数 / 公式 / 化学 / 3D 星球 / 思维导图 / 钢琴等学科与创作工具；
-- **总结**（可选）：接一个大模型接口，把整页板书截图丢进去做总结，或圈一块直接提问。
+- **总结**（可选）：接一个大模型接口，把整页板书截图丢进去做总结，或圈一块直接提问；登录 AgoraIn 平台后也可以直接用平台 AI 额度，不必自己申请 Key。
+- **取**（可选）：登录 AgoraIn 平台后，或连接一个外部 WebDAV 服务，可以在启动页或左侧菜单打开资源库，搜索 / 浏览文件夹，上传 / 删除文件，把图片、PDF、Word、Excel、PPT 导入画布，或者直接打开 PPTX 播放。
 
 ### 非目标
 
-它**不是**云文档、不是协作白板、不是账号体系。没有服务器，也就没有登录、同步、分享链接这些东西。所有数据都在本机浏览器里，退出即走。
+它**默认**不是云文档、不是协作白板、不是账号体系。不登录也能离线上课，白板数据仍然在本机浏览器里；不登录 AgoraIn 也可以连接自己的 WebDAV 资源库，登录 AgoraIn 平台后则额外接入平台资源库与平台 AI 额度（账号走 AgoraIn 统一登录 `agorain.615mc.cn/sso/login`，后端为 `auth.615mc.cn` 聚合登录，不内嵌服务端）。
 
 ### 特性一览
 
@@ -63,8 +64,27 @@ ParkerEasiNote10（原名「快捷白板10」）是一个**离线优先的课堂
 | 构建 | 无。改完文件刷新即生效 |
 | 代码量 | 约 15,800 行（其中内核 `js/app.js` 约 7,500 行） |
 | 存储 | 板书存档走 IndexedDB（自动保存最近 100 条），设置与单板快照走 `localStorage` |
-| 网络 | 默认零请求；仅「检查更新」「AI」「物理/化学实验外链」会联网，且都可不用 |
+| 网络 | 默认零请求；仅「检查更新」「AI」「资源库（AgoraIn / WebDAV）」「物理/化学实验外链」会联网，且都可不用 |
+| 平台接入（可选） | 通过 AgoraIn 统一登录（`agorain.615mc.cn/sso/login`，后端 `auth.615mc.cn` 聚合登录）接入平台资源库与平台 AI 额度；不登录不影响离线功能 |
+| 资源库连接 | 支持 AgoraIn 资源库与任意外部 WebDAV 资源库（NAS / Nextcloud / Alist 等），顶栏「连接」可切换；两种资源库都支持上传 / 删除文件 |
+| AgoraIn 本地挂载 | AgoraIn 连接卡片内可获取 `/api/v4/dav-in/` 地址与专用凭据，用 RaiDrive / rclone / 访达把 AgoraIn 资源库挂为本地磁盘 |
 | 适配 | 桌面 / 触屏一体机 / 平板；手机窄屏不重排画板，底栏切紧凑图标模式，并按提示调「界面缩放」（见[已知限制](#九已知限制)） |
+
+### 最近更新（10.4.0）
+
+这一版接入 AgoraIn 平台，白板第一次有了「资源库」（支持 AgoraIn 与外部 WebDAV 两种连接）与「平台 AI 额度」。
+
+- **启动页新增资源库入口**：新建板书 / 打开课件 / 打开文档 / 视频展台 / **资源库** 五张卡；登录按钮显示 AgoraIn 账号，点击可管理账号或退出。左侧菜单也加了「平台资源库」，开启「启动时默认新建板书」时仍能进入。
+- **登录走生产聚合登录**：默认用 AgoraIn 统一登录的主站入口 `https://agorain.615mc.cn/sso/login?embed=1`（iframe + `postMessage` 取回平台 JWT），后台仍是 `auth.615mc.cn` 聚合登录服务；不内嵌服务端、不另建账号，令牌只保存在本机浏览器。平台来源校验只放行主站来源，直连 `auth.615mc.cn` 会报「来源校验失败」，所以默认走主站 `/sso` 路径；如要直连，需要平台侧把 `auth.615mc.cn` 加入允许来源。主站 API 固定指向 `https://agorain.615mc.cn`，可在 `js/config.js` 的 `platform` 段修改。
+- **品牌标识**：只把 AgoraIn 登录页的 logo 换成 `assets/img/favicon.svg`（首帧即可显示，保留波浪 / 对勾动效）；启动页、关于页、更新弹窗、资源库顶栏和浏览器 favicon 继续使用原来的 `logo.png` / `logo-pn.png`，未改。
+- **资源库页面**：接入 AgoraIn 最新网盘式资源库（`/api/v4/drive`），支持文件夹树、面包屑、全局搜索、资源类型 / 学科筛选、最近更新 / 名称 / 大小排序、卡片 / 列表视图、图片与 PDF / Office 首屏缩略图，以及 AI 额度显示。
+- **多资源库连接**：顶栏「连接」可在 AgoraIn 资源库与外部 WebDAV 资源库之间切换；外部 WebDAV 支持 NAS / Nextcloud / Alist 等标准 WebDAV 服务。未登录 AgoraIn 也可以直接使用已保存的 WebDAV 资源库；目标服务需要允许 CORS（PROPFIND / GET / PUT / DELETE 及 Authorization、Depth 头）。
+- **上传与删除**：AgoraIn 与 WebDAV 资源库都支持上传文件到当前文件夹、删除文件 / 文件夹（删除不可恢复）；AgoraIn 上传走 `/api/v4/resources/content` 流式接口，删除走 `/api/v4/drive/items/{id}`。
+- **AgoraIn 资源库挂载**：AgoraIn 连接卡片内保留把平台资源库挂载为本地盘的入口，向 `/api/v4/drive/dav-credential` 获取挂载地址、用户名和专用密码；可用 RaiDrive / rclone / 访达挂载。
+- **导入画布**：图片直接插入白板；PDF 按页追加到画布；Word / Excel / PPT 由平台服务端转成 PDF 后按页导入，原有板书页保留。
+- **打开 PPT 播放**：资源详情里点「打开播放」，下载原始 `.pptx` 后走白板原有的 PPT 播放器（圈画、音频视频、板中板照旧）。
+- **平台 AI 额度**：登录后可在「设置 → AI 接口」选择「平台 AI 额度」，通过平台 OpenAI 兼容模型代理（`/api/v4/dsh/model/v1`）调用，由平台按当前区域额度结算；AI 总结与「问 AI」都自动识别当前模式，自定义 API Key 仍可继续使用。平台 AI 的可用角色由平台服务端校验（当前默认仅管理员 / 机构负责人）；其他角色仍可配置自己的 Key，或在平台开放权限后手动切换到平台 AI。
+- **权限与错误提示**：主区域账号不能使用教学资源库时，会明确提示改用区域账号（如 `teacher@school01`）；平台未部署最新资源库接口、文件被删除、额度不足等情况都有对应提示。
 
 ### 最近更新（10.3.5）
 
@@ -177,6 +197,26 @@ server {
 ```
 
 > 摄像头相关功能需要 HTTPS（`localhost` 除外）。其余功能 HTTP 即可。
+
+#### GitHub Pages（自定义域名）
+
+Pages 发布复用仓库原版的 [`sync-web.yml`](.github/workflows/sync-web.yml)：推送到 `main` 或手动触发后，先把根目录源码同步进 `web/src`，再由其原 `deploy` 作业把 `web/` 目录发布到 GitHub Pages。版本号仍沿用根目录 `version.json`（同步到 `web/src/version.json`）。原版版本构建 workflow 只在 `test` 分支触发，本仓库已补 `test` 分支并适配 `build.yml`，详见下文「版本构建（test 分支）」。
+
+- `web/CNAME` 已写入 `blackboard.615mc.cn`，`web/.nojekyll` 已添加；两者都会随 `web/` 一起发布；
+- 同步提交改用仓库自带 `GITHUB_TOKEN`，因此不需要原仓库的 `PR_BOT_APP_ID` / `PR_BOT_PRIVATE_KEY`；`deploy` 作业仍是原版；
+- DNS 添加一条 CNAME：`blackboard` → `liuyuchen012.github.io`；
+- 首次使用：仓库 **Settings → Pages → Build and deployment** 把 **Source** 选为 **GitHub Actions**，并在 **Custom domain** 填 `blackboard.615mc.cn`；
+- 如果仓库是从上游 fork 而来、**Actions** 默认未启用，需要先在 **Actions** 页面启用工作流，否则不会自动构建。
+
+#### 版本构建（test 分支）
+
+原版 `build-*.yml` 只在 `test` 分支触发，用于把 `web/` 多文件应用打成 exe / apk / ipa / dmg / 单文件 html。本仓库已补齐 `test` 分支：
+
+- `test` 的 `web/` 是可直接打包的多文件应用（与根目录源码同步），`web/version.json` 为当前版本；
+- 原版 `desktop-build` / `mobile-build` / `verify-build` / `tools` 打包源码保留在 `test`；
+- 推送 `test` 会自动触发 5 个 `build-*.yml`，产物在对应 run 的 **Artifacts**；
+- `build.yml` 是统一编排入口：已去掉原仓库的 PR_BOT 应用密钥依赖，改用仓库自带 `GITHUB_TOKEN`（需要 `actions: write`）；在 Actions 手动运行并选择 `platform` 即可；
+- `main` 只负责 GitHub Pages，`test` 只负责版本打包，推 `test` 不会覆盖 Pages。
 
 ### 第一次打开建议做四件事
 
@@ -309,21 +349,22 @@ server {
 | 打开课件 | 选 `.pptx` / `.pnbx` |
 | 打开文档 | 选 `.docx` / `.pdf` / 图片 / `.txt` / `.md` |
 | 视频展台 | 直接进摄像头画面 |
+| 资源库 | 打开资源库连接面板：可登录 AgoraIn 使用平台资源库，或直接连接外部 WebDAV 资源库；连接过会自动进入上次的资源库 |
 | 最近板书 | 卡片网格，缩略图 + 名称 + 时间 / 大小，点卡片即载入 |
 
-没有记录时网格显示「无最近板书文件」。底部右侧是**登录**（暂未开放），原来那个「保存」按钮已经去掉。想让以后跳过这一页，设置里打开「启动时默认新建板书」。
+没有记录时网格显示「无最近板书文件」。右上角是**登录**：未登录时打开 AgoraIn 统一登录（主站 `/sso/login`，后端为 `auth.615mc.cn` 聚合登录），已登录时显示账号名，点击可查看账号 / AI 额度或退出。想让以后跳过这一页，设置里打开「启动时默认新建板书」；此时仍可从左侧菜单 → **平台资源库** 进入资源库。
 
 启动页有三套版式，按屏幕尺寸自动切：
 
 | 屏幕 | 版式 | 缩放 |
 | --- | --- | --- |
-| 横屏 / 桌面（缩放比 ≥ 0.32） | 设计稿 940×636，四张卡横排，最近板书 4 列 | 取 `宽/940` 与 `高/636` 的**较小值**，整块一次放进屏幕 |
-| 竖屏（高 > 宽 × 1.05） | 宽度撑满、高度自适应，四张卡 2×2，最近板书 2 列 | 不做缩放，字号保持设计尺寸 |
-| 极矮横屏（缩放比 < 0.32） | 四张卡排成一行，最近板书 2 列 | 不做缩放，高度撑满屏幕，最近板书网格内部滚动 |
+| 横屏 / 桌面（缩放比 ≥ 0.32） | 设计稿 940×636，五张卡横排，最近板书 4 列 | 取 `宽/940` 与 `高/636` 的**较小值**，整块一次放进屏幕 |
+| 竖屏（高 > 宽 × 1.05） | 宽度撑满、高度自适应，四张卡 2×2 + 资源库整行，最近板书 2 列 | 不做缩放，字号保持设计尺寸 |
+| 极矮横屏（缩放比 < 0.32） | 五张卡排成一行，最近板书 2 列 | 不做缩放，高度撑满屏幕，最近板书网格内部滚动 |
 
 > 只按宽度缩放会出两种事故：横屏手机 540×250 算得 0.54，636×0.54=343 仍高过屏幕，只能看见最上面一块；竖屏 390 宽算得 0.38，字高只剩 6px。所以一个按宽高双取小，一个换竖版，再矮就换不缩放的紧凑版——三种情况都不让内容越出屏幕。
 
-从菜单里「加载板书存档」进来时（`pickOnly`）没有四张大卡，高度改为跟内容走、上限锁在可用区，最近板书列表内部滚动；窗口大小、转屏、界面缩放一变就重新适配。
+从菜单里「加载板书存档」进来时（`pickOnly`）没有五张大卡，高度改为跟内容走、上限锁在可用区，最近板书列表内部滚动；窗口大小、转屏、界面缩放一变就重新适配。
 
 底部没有「调整界面缩放」按钮。屏幕实在太小的时候，顶部会出现红色提示条，点里面的白底**调缩放**按钮即可进设置。
 
@@ -331,7 +372,7 @@ server {
 
 - 每张卡片带缩略图（320 px JPEG）、名称、修改时间与大小，点一下即载入；
 - 卡片右上角可删除单条，也可以一次清空；
-- 「加载板书存档」与启动页是同一个框，区别只是**隐藏了四张大按钮**，只留列表；
+- 「加载板书存档」与启动页是同一个框，区别只是**隐藏了五张大按钮**，只留列表；
 - 菜单 → **导出图片**：当前页导出 PNG；
 - 菜单 → **打开文件**：见 4.10；
 - 菜单 → **关闭白板并退出登录**：尝试真正关闭标签页；浏览器不允许时跳转 `about:blank`。
@@ -387,14 +428,14 @@ server {
 
 点 **AI 总结**：
 
-- 第一次会要求填 API Key（支持 DeepSeek、通义千问兼容模式、智谱、Kimi、OpenAI，或任意 OpenAI 兼容地址）；
-- 配置在 **设置 → AI 接口**，可改 `base` / `model` / `key`；
-- 「整页总结」会把当前画布截图发给所配置的接口；
+- **平台 AI 额度（推荐）**：登录 AgoraIn 平台后，在 **设置 → AI 接口 → AI 来源** 选择「平台 AI 额度」，不需要填写 API Key；`AI总结` 与 `问AI` 会通过平台的 OpenAI 兼容模型代理调用，并由平台按当前区域额度结算。额度可在设置里直接查询，资源库右上角也会显示。
+- **自定义接口**：也可以选择「自定义接口」，填写 DeepSeek、通义千问兼容模式、智谱、Kimi、OpenAI，或任意 OpenAI 兼容地址的 `base` / `model` / `key`；
+- 「整页总结」会把当前画布截图发给当前 AI 来源；带图请求会自动请求视觉模型；
 - 圈选后点 **问 AI**，选区图片会挂在聊天框上方，可以改问题再发；
 - 聊天支持多轮、可附带图片；
-- Key 保存在 `localStorage`，明文存储，公共电脑上用完请清掉。
+- 自定义接口的 Key 保存在 `localStorage`，明文存储，公共电脑上用完请清掉。平台 AI 则只保存平台登录令牌。
 
-> 这一整块完全可选。不配置 Key 时，其余功能不受影响，也不会发起任何网络请求。
+> 这一整块完全可选。不配置 Key、也不登录平台时，其余功能不受影响，也不会发起任何 AI 请求。平台 AI 的可用角色由平台服务端校验（当前默认仅管理员 / 机构负责人，白板不再写死角色限制）。
 
 ### 4.12 钢琴
 
@@ -447,11 +488,11 @@ server {
 | --- | --- |
 | 板书背景 | 默认深绿 / 纯黑 / 纯白。选白底时顶栏、页码、底栏自动转深，笔色若与背景太近会自动换成对比色 |
 | 底栏快捷功能 | 0–5 个常驻入口（见 4.13） |
-| 启动时默认新建板书 | 打开后跳过启动页直接进白板；关掉就恢复启动页 |
+| 启动时默认新建板书 | 打开后跳过启动页直接进白板；关掉就恢复启动页。跳过启动页时仍可从左侧菜单 → 平台资源库进入 |
 | 全屏模式 | 请求浏览器全屏；`file://` 下部分内核会拒绝，会提示而不是静默失败 |
 | 界面缩放 | 25%–200%，松手生效；手机横屏觉得挤就调到 70–80% |
 | 手势橡皮 / 灵敏度 | 手掌擦除的开关与阈值，0 为关闭 |
-| AI 接口 / 余额 | Key、`base`、`model`，以及按接口查余额 |
+| AI 接口 / 余额 | 选择「平台 AI 额度」或「自定义接口」；自定义可改 Key、`base`、`model`，余额按当前来源查询 |
 
 ## 五、实现原理
 
@@ -466,10 +507,11 @@ index.html
  │   ├─ tokens.css     设计令牌（品牌绿阶、圆角阶梯、材质、动效曲线）
  │   ├─ app.css        布局与主界面
  │   ├─ components.css 弹窗、磁贴、学科面板、导图等组件
- │   └─ tools.css      学科工具内部样式
- ├─ js/config.js       品牌 / 仓库 / 团队 / AI 默认值
+ │   ├─ tools.css      学科工具内部样式
+ │   └─ platform.css   平台聚合登录 / 资源库 / 账号弹窗
+ ├─ js/config.js       品牌 / 仓库 / 团队 / AI 与平台默认值
  ├─ js/app.js          内核：状态机、画布、历史、页面、导入导出、EN10 API
- └─ js/features/*.js   功能模块，只通过 window.EN10 与内核交互
+ └─ js/features/*.js   功能模块，只通过 window.EN10 与内核交互（platform.js 负责登录 / 资源库 / 平台 AI）
 ```
 
 页面是**单页 + 分层挂载**：
@@ -813,8 +855,9 @@ ParkerEasiNote10/
 ├── LICENSE
 ├── version.json               版本与更新说明
 ├── assets/
-│   ├── img/logo.png           主标识
-│   ├── img/logo-pn.png        启动页 PN 方形标识
+│   ├── img/favicon.svg        AgoraIn 登录页标识
+│   ├── img/logo.png           白板主标识（关于页 / 更新弹窗 / 浏览器 favicon）
+│   ├── img/logo-pn.png        启动页 / 资源库顶栏方形标识
 │   ├── avatars/               关于页团队头像
 │   ├── fonts/PatrickHand.ttf  四线三格手写体
 │   └── piano/                 88 键钢琴采样（A0–C8，缺省走合成音色）
@@ -822,7 +865,8 @@ ParkerEasiNote10/
 │   ├── tokens.css             设计令牌
 │   ├── app.css                主界面布局
 │   ├── components.css         组件（弹窗/磁贴/学科面板/导图）
-│   └── tools.css              学科工具内部样式
+│   ├── tools.css              学科工具内部样式
+│   └── platform.css           平台聚合登录 / 资源库 / 账号弹窗
 ├── data/
 │   ├── hanzi.js               6763 个常用字：拼音 / 笔画 / 部首
 │   ├── poems.js               81 首（小学 / 初中必备篇目）
@@ -849,7 +893,9 @@ ParkerEasiNote10/
 │       ├── ppt-ext.js         表格 / SmartArt / 图表 / OMML 转换
 │       ├── tts.js             本地朗读引擎
 │       ├── video-stage.js     视频展台（手势 / 冻结 / 拍照入新页 / 多摄像头选择）
-│       ├── ai-cfg.js          AI 接口配置与余额
+│       ├── platform.js        AgoraIn 聚合登录 / 资源库 API / 平台 AI 额度
+│       ├── resource-library.js 资源库页面（AgoraIn / WebDAV 连接、上传删除、浏览 / 搜索 / 导入画布 / 打开 PPT）
+│       ├── ai-cfg.js          AI 接口配置与余额（平台 / 自定义双模式）
 │       ├── about.js           关于页
 │       ├── update.js          静默更新检查
 │       └── integrity.js       启动自检
@@ -987,7 +1033,8 @@ ParkerEasiNote10/
 | `slogan` | 标语 |
 | `website / github / repo / qq` | 关于页链接、更新检查仓库、交流群 |
 | `team[]` | 关于页成员（`name / role / avatar`），顺序即展示顺序；10 人排两排五列，手机竖屏自动 2 列 5 排 |
-| `ai.base / model` | AI 默认接口，用户可在设置里覆盖 |
+| `ai.base / model` | 自定义 AI 默认接口，用户可在设置里覆盖 |
+| `platform.enabled / base / ssoUrl` | AgoraIn 平台接入开关、主站 API 基址（生产 `https://agorain.615mc.cn`）、统一登录页（生产 `https://agorain.615mc.cn/sso/login?embed=1`，后端为 `auth.615mc.cn` 聚合登录；直连 auth 域名会被来源校验拒绝） |
 
 ### 7.6 版本与更新
 
@@ -1012,7 +1059,7 @@ ParkerEasiNote10/
 
 ### 换品牌
 
-1. 替换 `assets/img/logo.png`（顶栏 / 关于页）与 `assets/img/logo-pn.png`（启动页方形标识），以及 `assets/avatars/*`；
+1. 替换 `assets/img/logo.png`（关于页 / 更新弹窗 / 浏览器图标）与 `assets/img/logo-pn.png`（启动页 / 资源库顶栏），以及 `assets/avatars/*`；AgoraIn 登录页标识单独在 `assets/img/favicon.svg`，只想改登录页 logo 时只换它即可；
 2. 改 `js/config.js` 的 `name / cnName / slogan / website / repo`；
 3. 改 `index.html` 的 `<title>` 与 `theme-color`；
 4. 改 `css/tokens.css` 的 `--brand-*` 与 `--board`（板面底色）。
