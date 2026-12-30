@@ -41,7 +41,7 @@ const S = {
         startRect: null 
     },
     cameraStream: null,
-    camView: { x:0, y:0, s:1 },
+    camView: { x:0, y:0, s:1, r:0 },
     cameraFrozen: false,
     cameraFreezeSrc: '',
     submenuTarget: null,
@@ -3894,15 +3894,32 @@ function updatePptUi(isPpt) {
     requestAnimationFrame(function(){ setActiveToolUI(); });
 }
 
-/* 视频展台：画面层自己的位移/缩放（不与墨迹同步） */
+/* 视频展台：画面层自己的位移/缩放/旋转（不与墨迹同步）
+   坐标一律用布局 CSS 像素（界面缩放 z 下已除以 z），transform 里存的是布局偏移 */
+function camLayoutSize(){
+    var z = S.zoom || 1;
+    return { w: (window.innerWidth || 0) / z, h: (window.innerHeight || 0) / z };
+}
+/* 旋转后整块画面要仍能完整放进视口：按旋转后包围盒算适配比例，0° / 180° 为 1 */
+function camFitScale(r){
+    r = r || 0;
+    var sz = camLayoutSize();
+    var c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r));
+    var bw = sz.w * c + sz.h * sn;
+    var bh = sz.w * sn + sz.h * c;
+    if(!bw || !bh) return 1;
+    return Math.min(1, Math.min(sz.w / bw, sz.h / bh));
+}
 function applyCamView(){
     var el = document.getElementById('vp-media');
     if(!el) return;
-    var v = S.camView || { x:0, y:0, s:1 };
-    el.style.transform = 'translate3d(' + v.x + 'px,' + v.y + 'px,0) scale(' + v.s + ')';
+    var v = S.camView || { x:0, y:0, s:1, r:0 };
+    var r = v.r || 0;
+    var se = (v.s || 1) * camFitScale(r);
+    el.style.transform = 'translate3d(' + v.x + 'px,' + v.y + 'px,0) scale(' + se + ') rotate(' + r + 'rad)';
 }
 function resetCamView(){
-    S.camView = { x:0, y:0, s:1 };
+    S.camView = { x:0, y:0, s:1, r:0 };
     applyCamView();
 }
 
@@ -7668,6 +7685,8 @@ window.EN10 = {
     aiEndpoint: aiEndpoint,
     applyCamView: applyCamView,
     resetCamView: resetCamView,
+    camLayoutSize: camLayoutSize,
+    camFitScale: camFitScale,
     stopCamera: stopCamera,
     /* 丢弃还没抬手的笔迹：视频展台落下第二根手指、判定为双指缩放时调用，
        避免第一根手指已经起的那个小点在拍照时被一起收进画面 */

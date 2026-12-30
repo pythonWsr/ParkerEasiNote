@@ -600,11 +600,10 @@
 
 /* ===================== 7. 视频展台画面变换 ===================== */
 .vp-media{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  transform-origin:50% 50%;will-change:transform;transition:transform .18s var(--e-out);touch-action:none}
+  transform-origin:50% 50%;will-change:transform;touch-action:none}
 .vp-media video,.vp-media img{width:100%;height:100%;object-fit:contain;display:block}
-/* 捏合过程中必须关掉过渡，否则画面永远慢手指半拍，看着就是「一会儿大一会儿小」 */
-body.cam-pinching .vp-media{transition:none}
-body.cam-moving .vp-media{transition:none;will-change:transform}
+/* 不加 transform 过渡：按钮/滚轮连续缩放时 0.18s 缓动会让画面永远落后目标，看着像抽搐 */
+body.cam-moving .vp-media{will-change:transform}
 body.cam-moving #drawing-board{pointer-events:none!important}
 body.cam-moving #bg{touch-action:none}
 .cam-toolbar{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);z-index:120;display:none;align-items:center;gap:4px;

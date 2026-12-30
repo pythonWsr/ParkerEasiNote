@@ -16,7 +16,16 @@
   var ZOOM_MIN = 1, ZOOM_MAX = 6;
   var PINCH_START_DIST = 36;   /* 两指太近不接管：分母过小，轻微抖动就是几倍 */
 
-  function v(){ return EN10.S.camView || (EN10.S.camView = { x:0, y:0, s:1 }); }
+  function v(){
+    var view = EN10.S.camView || (EN10.S.camView = { x:0, y:0, s:1, r:0 });
+    if(view.r === undefined) view.r = 0;
+    return view;
+  }
+  /* 界面缩放会把 html 整体 scale(S.zoom)：指针坐标和视口尺寸都要换回布局像素 */
+  function zoomFactor(){ return EN10.S.zoom || 1; }
+  function layoutSize(){ return EN10.camLayoutSize(); }
+  function toLayoutX(clientX){ return clientX / zoomFactor(); }
+  function toLayoutY(clientY){ return clientY / zoomFactor(); }
   var rafId = 0;
   function apply(){
     EN10.applyCamView();
@@ -27,20 +36,27 @@
     rafId = requestAnimationFrame(function(){ rafId = 0; apply(); });
   }
   function clampView(){
-    if(v().s < ZOOM_MIN) v().s = ZOOM_MIN;
-    if(v().s > ZOOM_MAX) v().s = ZOOM_MAX;
-    /* 缩放后画面至少要盖住视口：允许的位移 = 超出部分的一半 */
-    var maxX = window.innerWidth * ((v().s - 1) / 2 + 0.5);
-    var maxY = window.innerHeight * ((v().s - 1) / 2 + 0.5);
-    v().x = Math.max(-maxX, Math.min(maxX, v().x));
-    v().y = Math.max(-maxY, Math.min(maxY, v().y));
+    var sz = layoutSize(), view = v();
+    if(view.s < ZOOM_MIN) view.s = ZOOM_MIN;
+    if(view.s > ZOOM_MAX) view.s = ZOOM_MAX;
+    var r = view.r || 0;
+    var se = view.s * EN10.camFitScale(r);
+    var c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r));
+    /* 旋转后画面包围盒的半宽高；缩放平移后仍要盖住视口 */
+    var ax = (sz.w / 2) * se * c + (sz.h / 2) * se * sn;
+    var ay = (sz.w / 2) * se * sn + (sz.h / 2) * se * c;
+    var maxX = Math.max(0, ax - sz.w / 2);
+    var maxY = Math.max(0, ay - sz.h / 2);
+    view.x = Math.max(-maxX, Math.min(maxX, view.x));
+    view.y = Math.max(-maxY, Math.min(maxY, view.y));
   }
   /* 画面是 inset:0 铺满视口的元素，transform-origin 在 50% 50%，
      所以 x/y 是「相对视口中心」的偏移。要让屏幕点 (cx,cy) 在缩放前后不动：
        (cx-C) - ((cx-C) - x0) * ratio
      少减这个 C，以屏幕中心缩放时画面会整体甩向左上——大屏上看着就是忽大忽小。 */
   function originShift(cx, cy){
-    return { x: cx - window.innerWidth / 2, y: cy - window.innerHeight / 2 };
+    var sz = layoutSize();
+    return { x: cx - sz.w / 2, y: cy - sz.h / 2 };
   }
   function zoomAt(cx, cy, factor){
     var old = v().s;
@@ -50,6 +66,26 @@
     v().x = o.x - (o.x - v().x) * (s / old);
     v().y = o.y - (o.y - v().y) * (s / old);
     v().s = s;
+    clampView(); apply();
+  }
+  function zoomCenter(factor){
+    var sz = layoutSize();
+    zoomAt(sz.w / 2, sz.h / 2, factor);
+  }
+  /* 绕视口中心顺时针旋转；旋转后适配比例会变，位移按新/旧比例同步缩放并一起转 */
+  function rotateView(delta){
+    var view = v();
+    var twoPi = Math.PI * 2;
+    var oldFit = EN10.camFitScale(view.r || 0);
+    var newR = ((view.r || 0) + delta) % twoPi;
+    if(newR < 0) newR += twoPi;
+    var newFit = EN10.camFitScale(newR);
+    var k = oldFit ? (newFit / oldFit) : 1;
+    var cs = Math.cos(delta), sn = Math.sin(delta);
+    var x = view.x, y = view.y;
+    view.x = k * (x * cs - y * sn);
+    view.y = k * (x * sn + y * cs);
+    view.r = newR;
     clampView(); apply();
   }
   function reset(){ EN10.resetCamView(); apply(); }
@@ -90,8 +126,6 @@
       cy: (a[0].y + a[1].y) / 2
     };
     drag = null;
-    /* 捏合期间关掉 CSS 过渡：0.18s 的缓动会让画面永远落后手指，看着就是忽大忽小 */
-    document.body.classList.add('cam-pinching');
     /* 第一根手指落下时可能已经起了一笔（还没提交），这里直接丢掉，
        否则双指缩放会在照片边上留一个小墨点 */
     if(EN10.cancelInk) EN10.cancelInk();
@@ -109,7 +143,7 @@
        捏多久都不漂；两指整体平移时中点跟着走，画面就跟着手走。 */
     var ratio = s / pinch.s0;
     var mo = originShift(mx, my);
-    var co = { x: pinch.cx - window.innerWidth / 2, y: pinch.cy - window.innerHeight / 2 };
+    var co = originShift(pinch.cx, pinch.cy);
     v().s = s;
     v().x = mo.x - (co.x - pinch.x0) * ratio;
     v().y = mo.y - (co.y - pinch.y0) * ratio;
@@ -128,8 +162,8 @@
       EN10.toast('画面还没准备好，稍等一下再拍', 'fa-hourglass-half');
       return;
     }
-    var CW = EN10.CW || window.innerWidth;
-    var CH = EN10.CH || window.innerHeight;
+    var sz = layoutSize();
+    var CW = sz.w, CH = sz.h;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var cv = document.createElement('canvas');
     cv.width = Math.round(CW * dpr);
@@ -145,9 +179,13 @@
     /* 与 CSS 的 object-fit:contain 一致：等比放进取景框，多出来的部分留黑边 */
     var sc = Math.min(CW / sw, CH / sh);
     var dw = sw * sc, dh = sh * sc;
+    var view = v();
+    var rot = view.r || 0;
+    var se = view.s * EN10.camFitScale(rot);
     c.save();
-    c.translate(CW / 2 + v().x, CH / 2 + v().y);
-    c.scale(v().s, v().s);
+    c.translate(CW / 2 + view.x, CH / 2 + view.y);
+    c.rotate(rot);
+    c.scale(se, se);
     try{ c.drawImage(el, -dw / 2, -dh / 2, dw, dh); }
     catch(err){ c.restore(); EN10.toast('拍照失败，请重试', 'fa-exclamation-triangle'); return; }
     c.restore();
@@ -222,6 +260,7 @@
       '<span class="cam-zoom">100%</span>' +
       '<button class="cam-btn" data-a="in" title="放大"><i class="fas fa-plus"></i><span>放大</span></button>' +
       '<button class="cam-btn" data-a="reset" title="复位画面"><i class="fas fa-arrows-rotate"></i><span>复位</span></button>' +
+      '<button class="cam-btn" data-a="rotate" title="顺时针旋转画面 90°"><i class="fas fa-rotate-right"></i><span>旋转</span></button>' +
       '<button class="cam-btn" data-a="shot" title="拍照并插入新页"><i class="fas fa-camera-retro"></i><span>拍照</span></button>' +
       '<button class="cam-btn" data-a="switch" title="切换摄像头"><i class="fas fa-camera-rotate"></i><span>切换</span></button>';
     bar.appendChild(tools);
@@ -233,9 +272,10 @@
       if(a === 'move'){
         setMoving(!moving);
         EN10.toast(moving ? '现在拖动画面；板书不会跟着动' : '已回到书写状态', 'fa-hand-paper');
-      } else if(a === 'in'){ zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1.25); }
-      else if(a === 'out'){ zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1 / 1.25); }
+      } else if(a === 'in'){ zoomCenter(1.25); }
+      else if(a === 'out'){ zoomCenter(1 / 1.25); }
       else if(a === 'reset'){ reset(); }
+      else if(a === 'rotate'){ rotateView(Math.PI / 2); }
       else if(a === 'shot'){ snapshotToBoard(); }
       else if(a === 'switch'){ switchCamera(); }
     });
@@ -246,7 +286,7 @@
       e.preventDefault();
       /* 触控板/滚轮一次 deltaY 可能上百，按指数换算成固定倍率，避免一下跳到 600% */
       var step = Math.pow(1.0016, -Math.max(-240, Math.min(240, e.deltaY)));
-      zoomAt(e.clientX, e.clientY, Math.max(0.82, Math.min(1.22, step)));
+      zoomAt(toLayoutX(e.clientX), toLayoutY(e.clientY), Math.max(0.82, Math.min(1.22, step)));
     }, { passive:false });
 
     /* 手势统一放在 window 捕获阶段：
@@ -262,12 +302,13 @@
       if(EN10.S.mode !== 'camera') return;
       if(e.button !== undefined && e.button !== 0) return;
       if(onChrome(e.target)) return;
-      ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+      var px = toLayoutX(e.clientX), py = toLayoutY(e.clientY);
+      ptrs.set(e.pointerId, { x:px, y:py });
       if(ptrs.size === 1){
         /* 单指：只有「移动」模式下才拖画面，其余情况这一指留给书写 */
         if(!moving){ if(e.pointerType !== 'touch') ptrs.delete(e.pointerId); return; }
         e.preventDefault();
-        drag = { x:e.clientX, y:e.clientY, ox:v().x, oy:v().y };
+        drag = { x:px, y:py, ox:v().x, oy:v().y };
       } else if(ptrs.size >= 2){
         e.preventDefault();
         e.stopPropagation();
@@ -277,7 +318,8 @@
     function pm(e){
       if(EN10.S.mode !== 'camera') return;
       if(!ptrs.has(e.pointerId)) return;
-      ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+      var px = toLayoutX(e.clientX), py = toLayoutY(e.clientY);
+      ptrs.set(e.pointerId, { x:px, y:py });
       if(pinch){
         e.preventDefault();
         e.stopPropagation();
@@ -298,10 +340,8 @@
       if(ptrs.size === 0){
         drag = null;
         if(pinch){ pinch = null; }
-        document.body.classList.remove('cam-pinching');
       } else if(ptrs.size === 1){
         pinch = null;
-        document.body.classList.remove('cam-pinching');
         var only = twoPointers()[0];
         drag = (only && moving) ? { x:only.x, y:only.y, ox:v().x, oy:v().y } : null;
       }
@@ -328,7 +368,8 @@
 
   window.EN10Video = {
     toggleMove: function(){ setMoving(!moving); },
-    zoom: function(f){ zoomAt(window.innerWidth / 2, window.innerHeight / 2, f); },
+    zoom: function(f){ zoomCenter(f); },
+    rotate: function(deg){ rotateView((deg || 0) * Math.PI / 180); },
     reset: reset,
     snapshot: snapshotToBoard,
     switchCamera: switchCamera
